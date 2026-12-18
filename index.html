@@ -95,6 +95,15 @@ main{padding-block:18px 60px}
 .drow .bar{height:12px}
 .drow b{text-align:right;font-size:15px}
 .note{font-size:12px;color:var(--muted);margin:8px 8px 0}
+.ai{margin-top:12px;padding:16px 20px;border-left:5px solid var(--accent)}
+.ai header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.ai h2{font-size:15px}
+.tag{font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;border:1px solid var(--accent);color:var(--accent)}
+.ai ul{margin:6px 0 0;padding-left:20px}.ai li{margin:4px 0}
+.lnk{border:0;background:none;color:var(--brand);text-decoration:underline;padding:0;font:inherit;text-align:left}
+.qa{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.qa input{flex:1;min-width:200px;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 10px;min-height:34px}
+.ans{margin-top:10px;padding:10px 12px;background:var(--surface-2);border-radius:6px;font-size:13px}
 .dcard{display:block;width:100%;text-align:left;padding:12px 14px;border:1px solid var(--line);border-left:5px solid var(--c);border-radius:8px;background:var(--surface)}
 .dcard:hover{background:var(--surface-2)}
 .dcard h3{font-size:14px;margin-bottom:6px;display:flex;justify-content:space-between;gap:8px}
@@ -477,10 +486,49 @@ function projOverview(p,st,an){
     '<div class="segs"><button class="pill'+(S.pie==='donut'?' on':'')+'" data-act="pie" data-id="donut" type="button">Vành khuyên</button><button class="pill'+(S.pie==='pie'?' on':'')+'" data-act="pie" data-id="pie" type="button">Tròn đặc</button></div></div>'+
     '<div><h3>Tình trạng '+total+' hạng mục</h3><div class="lg">'+RANK.filter(function(k){return c[k]>0}).map(function(k){return '<button class="lgi s-'+k+(st.kpi===k?' on':'')+'" data-act="kpi" data-id="'+k+'" type="button"><span class="sw">'+SYM[k]+'</span><span>'+esc(lab(k))+'</span><b class="num">'+c[k]+'</b></button>'}).join('')+'</div></div>'+
     '<div><h3>Tiến độ theo bộ phận</h3><div class="dbars">'+DEPTS.map(function(dp){var it=deptItems(p,dp[0]);var k=worst(it);var v=it.length?pct(avg(active(it))):null;return '<button class="drow s-'+k+'" data-act="dept" data-id="'+dp[0]+'" type="button" data-tip="'+esc(deptTip(p,dp))+'"><span>'+dp[1]+'</span><span class="bar"><i style="width:'+(v||0)+'%"></i></span><b class="num">'+(v===null?'—':v+'%')+'</b></button>'}).join('')+'</div><div class="note">Màu thanh là trạng thái xấu nhất trong bộ phận. Bấm để xem hạng mục.</div></div></div>';
+  h+=aiCard(p,st);
   if(an.length)h+='<div class="warn" style="margin-top:12px"><b>'+an.length+' dữ liệu bất thường</b> (người đã nghỉ việc, thiếu xref, thiếu file). Xem ở tab Hạng mục.</div>';
   var need=p.items.filter(function(i){var k=sev(i);return st.kpi?k===st.kpi:['violet','overdue','block','red','yellow'].indexOf(k)>-1});
   need.sort(function(a,b){return RANK.indexOf(sev(a))-RANK.indexOf(sev(b))||a.due-b.due});
   h+='<section class="sec"><header><h2>'+(st.kpi?esc(lab(st.kpi)):'Cần xử lý')+'</h2><small>'+(st.kpi?need.length+' hạng mục · <a href="#" data-act="kpi" data-id="">bỏ lọc</a>':'Quá hạn, vướng mắc hoặc sắp đến hạn. Bấm một phần của biểu đồ để lọc.')+'</small></header><div class="card list">'+(need.length?need.slice(0,12).map(function(i){return itemRow(i,false)}).join(''):'<div style="padding:18px" class="muted">Không có hạng mục nào.</div>')+'</div>'+(need.length>12?'<p class="muted">Hiện 12 trong '+need.length+' hạng mục. Xem đủ ở tab Hạng mục.</p>':'')+'</section>';
+  return h
+}
+function cause(b){b=b.toLowerCase();if(b.indexOf('nhà cung cấp')>-1||b.indexOf('hết hàng')>-1||b.indexOf('giao')>-1)return 'Nhà cung cấp giao chậm';if(b.indexOf('khách hàng')>-1)return 'Khách hàng chậm phản hồi hoặc duyệt';return 'Khác'}
+function lnk(i){return '<button class="lnk" data-act="item" data-id="'+i.id+'" type="button">'+esc(i.name)+'</button>'}
+function aiCard(p,st){
+  var all=p.items,pp=projPct(p),ex=expected(p),d=pp-ex;
+  var ov=all.filter(function(i){var k=sev(i);return k==='violet'||k==='overdue'}).sort(function(a,b){return a.due-b.due});
+  var bl=all.filter(function(i){var k=sev(i);return (k==='violet'||k==='block')&&i.b});
+  var soon=all.filter(function(i){return sev(i)==='red'}).sort(function(a,b){return a.due-b.due});
+  var li=[];
+  li.push('Tiến độ chung '+pct(pp)+'%, '+(d<-0.05?'chậm '+Math.abs(pct(d))+' điểm so với kỳ vọng':'đúng hoặc nhanh hơn kỳ vọng')+'. Có '+ov.length+' hạng mục quá hạn và '+bl.length+' vướng mắc.');
+  ov.slice(0,2).forEach(function(i){li.push(lnk(i)+' ('+DN[i.dept]+') '+dueText(i)+(i.b?'. Vướng mắc: '+esc(i.b):'')+'.')});
+  if(bl[0])li.push('Cần quản lý quyết định: '+esc(bl[0].plan||bl[0].b)+' ('+lnk(bl[0])+').');
+  if(soon.length)li.push('Trong 10 ngày tới có '+soon.length+' hạng mục đến hạn: '+soon.slice(0,2).map(lnk).join(', ')+(soon.length>2?' và '+(soon.length-2)+' hạng mục khác':'')+'.');
+  var h='<div class="card ai"><header><h2>Tóm tắt tuần</h2><span class="tag">Mẫu giả lập: bản thật do Claude soạn</span><span class="muted" style="font-size:12px">Cập nhật '+hm(S.lastScan)+'</span></header><ul>'+li.map(function(x){return '<li>'+x+'</li>'}).join('')+'</ul>';
+  h+='<div class="qa"><input id="qa" type="search" placeholder="Hỏi về dự án này, ví dụ: việc nào sắp trễ?" value="'+esc(st.qa||'')+'"><button class="btn" data-act="ask" type="button">Hỏi</button></div><div class="chips" style="margin-top:8px">'+['Việc nào sắp trễ?','Đang vướng mắc gì?','Ai đang giữ nhiều việc quá hạn?'].map(function(q){return '<button class="pill" data-act="ask" data-q="'+esc(q)+'" type="button">'+esc(q)+'</button>'}).join('')+'</div>';
+  if(st.qa)h+='<div class="ans">'+qaAnswer(p,st.qa)+'<div class="muted" style="font-size:12px;margin-top:6px">Do AI soạn, cần kiểm tra. Bản demo chỉ trả lời ba câu mẫu.</div></div>';
+  return h+'</div>'
+}
+function qaAnswer(p,q){
+  var s=q.toLowerCase();var all=p.items;
+  if(s.indexOf('vướng')>-1){var bl=all.filter(function(i){return i.b&&sev(i)!=='done'});return bl.length?'<b>'+bl.length+' hạng mục đang vướng mắc:</b><ul>'+bl.map(function(i){return '<li>'+lnk(i)+': '+esc(i.b)+'. Phương án: '+esc(i.plan||'chưa ghi')+'</li>'}).join('')+'</ul>':'Dự án này hiện không có vướng mắc.'}
+  if(/ai|người|giữ|phụ trách/.test(s)){var g={};all.forEach(function(i){var k=sev(i);if(k==='violet'||k==='overdue'){(g[i.who]=g[i.who]||[]).push(i)}});var ks=Object.keys(g).sort(function(a,b){return g[b].length-g[a].length});return ks.length?'<b>Việc quá hạn theo người:</b><ul>'+ks.map(function(k){return '<li>'+esc(who(k))+': '+g[k].length+' việc ('+g[k].map(lnk).join(', ')+')</li>'}).join('')+'</ul>':'Không có việc quá hạn.'}
+  if(/trễ|sắp|hạn|quá/.test(s)){var a=all.filter(function(i){var k=sev(i);return k==='red'||k==='violet'||k==='overdue'}).sort(function(x,y){return x.due-y.due});return a.length?'<b>'+a.length+' hạng mục quá hạn hoặc còn dưới '+lim().red+' ngày:</b><ul>'+a.map(function(i){return '<li>'+lnk(i)+' ('+esc(who(i.who))+'): '+dueText(i)+'</li>'}).join('')+'</ul>':'Không có hạng mục nào sắp trễ.'}
+  return 'Bản demo chỉ trả lời ba câu mẫu: việc nào sắp trễ, đang vướng mắc gì, ai đang giữ nhiều việc quá hạn.'
+}
+function retro(p){
+  var h='<div class="warn" style="border-left-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface))"><b>Xem trước.</b> Tab này xuất hiện sau khi quản lý bấm "Đóng dự án". Nội dung dưới đây do bản demo dựng từ dữ liệu mẫu. Bản thật do Claude soạn từ lịch sử thay đổi, quản lý chỉnh rồi chốt.</div>';
+  h+='<section class="sec" style="margin-top:0"><header><h2>1. Kế hoạch so với thực tế theo bộ phận</h2></header><div class="card scroll"><table class="t"><thead><tr><th>Bộ phận</th><th>Hạn dự kiến cuối</th><th>Hoàn thành</th><th>Trễ lớn nhất</th><th>Trạng thái</th></tr></thead><tbody>';
+  DEPTS.forEach(function(dp){var it=deptItems(p,dp[0]);if(!it.length)return;var mx=new Date(Math.max.apply(null,it.map(function(i){return i.due.getTime()})));var late=Math.max.apply(null,it.map(function(i){return (i.done<i.qty&&dd(i.due)<0)?-dd(i.due):0}));h+='<tr><td>'+dp[1]+'</td><td class="num">'+fmt(mx)+'</td><td class="num">'+pct(avg(active(it)))+'%</td><td class="num">'+(late?late+' ngày':'Không trễ')+'</td><td>'+chip(worst(it))+'</td></tr>'});
+  h+='</tbody></table></div></section>';
+  var late=p.items.filter(function(i){return i.done<i.qty&&dd(i.due)<0}).sort(function(a,b){return a.due-b.due}).slice(0,3);
+  h+='<section class="sec"><header><h2>2. Hạng mục trễ nhất</h2></header><div class="card list">'+(late.length?late.map(function(i){return itemRow(i,false)}).join(''):'<div style="padding:18px" class="muted">Không có hạng mục nào trễ.</div>')+'</div></section>';
+  var g={};p.items.filter(function(i){return i.b}).forEach(function(i){var c=cause(i.b);g[c]=(g[c]||0)+1});
+  var ks=Object.keys(g);
+  h+='<section class="sec"><header><h2>3. Vướng mắc theo nhóm nguyên nhân</h2><small>Lấy từ cột "Nhóm nguyên nhân vướng mắc" trong file Excel</small></header><div class="card scroll"><table class="t"><thead><tr><th>Nhóm nguyên nhân</th><th>Số lần</th></tr></thead><tbody>'+(ks.length?ks.map(function(k){return '<tr><td>'+esc(k)+'</td><td class="num">'+g[k]+'</td></tr>'}).join(''):'<tr><td colspan="2" class="muted">Không có vướng mắc.</td></tr>')+'</tbody></table></div></section>';
+  h+='<section class="sec"><header><h2>4. Đề xuất cải tiến</h2><span class="tag">Mẫu giả lập</span></header><div class="card" style="padding:14px 18px"><ul style="margin:0;padding-left:20px"><li>Đặt hàng cảm biến và thiết bị có thời gian giao dài sớm hơn khoảng 3 tuần so với kế hoạch hiện tại.</li><li>Yêu cầu khách hàng duyệt bản vẽ trong 5 ngày làm việc ngay trong hợp đồng, nếu không thì tính thời hạn mới.</li><li>Giảm ngưỡng cảnh báo vàng của nhóm Mua hàng từ 30 xuống 21 ngày, vì phần lớn trễ hạn của nhóm này tăng lên trong 3 tuần cuối.</li><li>Thêm bước soát bản vẽ nền móng với khách hàng trước khi bắt đầu thiết kế giá đỡ.</li></ul></div></section>';
+  h+='<div class="chips" style="margin-top:16px"><button class="btn" data-act="fake" data-m="Đã chốt bài học (mẫu)|Bản demo không lưu dữ liệu." type="button">Chốt bài học kinh nghiệm</button><button class="btn g" data-act="fake" data-m="Góp ý (mẫu)|Bản thật có mục Góp ý để quản lý ghi lỗi và đề xuất sửa phần mềm." type="button">Ghi góp ý cho phần mềm</button></div>';
   return h
 }
 function legend(){return '<section class="sec"><header><h2>Chú giải màu</h2><small>Ngưỡng '+lim().warn+' và '+lim().red+' ngày là ngưỡng chung, Admin chỉnh được</small></header><div class="chips">'+['done','ok','yellow','red','overdue','block','violet','paused'].map(chip).join('')+'</div></section>'}
@@ -498,14 +546,15 @@ function itemRow(i,showProj){
   '<span class="num">'+fmt(i.due)+'<small>'+dueText(i)+'</small></span></button>'
 }
 
-function pstate(id){return S.pt[id]||(S.pt[id]={tab:'ov',dept:'all',sev:'all',q:'',kpi:null})}
+function pstate(id){return S.pt[id]||(S.pt[id]={tab:'ov',dept:'all',sev:'all',q:'',kpi:null,qa:''})}
 function project(id){
   var p=P.filter(function(x){return x.id===id})[0];var st=pstate(id);
   var dl=dd(p.due);var an=anomalies(p);
   var h='<div class="ph"><h1>'+esc(p.name)+'</h1><div class="facts"><span>'+esc(p.id)+'</span><span>'+esc(p.cust)+'</span><span>PM: <b>'+esc(who(p.pm))+'</b></span><span>Giao <b class="num">'+fmt(p.due)+'</b> ('+(dl<0?'quá '+(-dl):'còn '+dl)+' ngày)</span></div></div>';
-  h+='<div class="stabs" role="tablist">'+[['ov','Tổng quan'],['hm','Hạng mục'],['gantt','Tiến độ (Gantt)'],['files','Hồ sơ'],['ppl','Nhân sự']].map(function(t){return '<button class="'+(st.tab===t[0]?'on':'')+'" data-act="ptab" data-id="'+t[0]+'" type="button">'+t[1]+'</button>'}).join('')+'</div>';
+  h+='<div class="stabs" role="tablist">'+[['ov','Tổng quan'],['hm','Hạng mục'],['gantt','Tiến độ (Gantt)'],['files','Hồ sơ'],['ppl','Nhân sự'],['tk','Tổng kết']].map(function(t){return '<button class="'+(st.tab===t[0]?'on':'')+'" data-act="ptab" data-id="'+t[0]+'" type="button">'+t[1]+'</button>'}).join('')+'</div>';
   if(st.tab==='ov')h+=projOverview(p,st,an);
   else if(st.tab==='hm')h+=itemsTab(p,st,an);
+  else if(st.tab==='tk')h+=retro(p);
   else if(st.tab==='gantt')h+=ganttTab(p,st);
   else if(st.tab==='files')h+=filesTab(p);
   else h+=peopleTab(p);
@@ -686,6 +735,8 @@ document.addEventListener('click',function(e){
   if(a==='close'){S.tabs=S.tabs.filter(function(x){return x!==id});if(S.active===id)S.active=S.tabs[0]||null;render();return}
   if(a==='open'){closeLayer();if(S.tabs.indexOf(id)<0)S.tabs.push(id);S.active=id;if(t.dataset.dept){pstate(id).tab='hm';pstate(id).dept=t.dataset.dept}render();window.scrollTo(0,0);return}
   if(a==='dept'){var s=pstate(S.active);s.tab='hm';s.dept=id;render();return}
+  if(a==='ask'){var as=pstate(S.active);as.qa=t.dataset.q||($('#qa')?$('#qa').value:'');render();return}
+  if(a==='fake'){var m=t.dataset.m.split('|');showToast(m[0],m[1]);return}
   if(a==='pie'){S.pie=id;render();return}
   if(a==='ptab'){pstate(S.active).tab=id;render();return}
   if(a==='kpi'){e.preventDefault();var ks=pstate(S.active);ks.kpi=(id===''||ks.kpi===id)?null:id;render();return}
@@ -711,7 +762,7 @@ document.addEventListener('change',function(e){
   if(c==='iv'){S.interval=+t.value;render();return}
 });
 document.addEventListener('input',function(e){var t=e.target;if(t.dataset.ch==='q'){var s=pstate(S.active);s.q=t.value;var pos=t.selectionStart;render();var q=$('#q');if(q){q.focus();q.setSelectionRange(pos,pos)}}});
-document.addEventListener('keydown',function(e){if(e.key==='Escape'&&layer.innerHTML)closeLayer()});
+document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.id==='qa'){var s=pstate(S.active);s.qa=e.target.value;render();return}if(e.key==='Escape'&&layer.innerHTML)closeLayer()});
 /* tooltip */
 var tip=$('#tip'),hold;
 function showTip(el,x,y){var h=el.dataset.tip;if(!h)return;tip.innerHTML=h;tip.style.display='block';var w=tip.offsetWidth,hh=tip.offsetHeight;tip.style.left=Math.min(Math.max(8,x+12),innerWidth-w-8)+'px';tip.style.top=(y+16+hh>innerHeight?y-hh-12:y+16)+'px'}

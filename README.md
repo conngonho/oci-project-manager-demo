@@ -19,6 +19,7 @@ Mở trên điện thoại rồi chọn "Thêm vào màn hình chính" để dù
 - Màu cảnh báo theo hạn: xanh lá (xong), xanh dương (đúng tiến độ), vàng (còn 10 đến 30 ngày), đỏ (dưới 10 ngày), đỏ đậm (quá hạn), cam (vướng mắc), tím violet (vừa quá hạn vừa vướng mắc).
 - Gantt, danh sách hạng mục có lọc, hồ sơ dự án, danh sách nhân sự.
 - Trình xem bản vẽ DWG mẫu (vẽ bằng mã, không phải DWG thật), báo thiếu tham chiếu ngoài.
+- Tóm tắt tuần và hỏi đáp về dự án (mẫu giả lập, bản thật do Claude soạn), tab "Tổng kết" sau dự án với báo cáo rút kinh nghiệm mẫu.
 - Thông báo thay đổi từ lần xem trước, nút "Cập nhật ngay" mô phỏng một lần quét.
 - Chọn vai trò xem thử: Quản lý, Nhân viên ("Việc của tôi"), Admin.
 - Giao diện sáng/tối, dùng được trên điện thoại.

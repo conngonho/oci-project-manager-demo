@@ -1,5 +1,5 @@
 // Service worker tối giản: lưu bản demo để mở lại khi mất mạng.
-var CACHE = 'oci-demo-v1';
+var CACHE = 'oci-demo-v2';
 var FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }));
